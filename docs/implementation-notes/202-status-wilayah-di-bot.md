@@ -40,3 +40,13 @@ dapat juga memperlihatkan status wilayah dan rekomendasinya.
 
 **Verifikasi.** Bot: `pytest` 50 lulus, `ruff`, `mypy`. API: `pytest` penuh pada basis data
 sementara yang di-seed, `ruff`, `mypy`.
+
+## Tambahan 6 Desember 2026 — sapaan pertama berisi daftar perintah
+
+**USER DECISION.** Pemilik proyek: "ketika orang chat apa pun pertama kali, beri tahu perintah
+apa saja yang bisa diakses." Di percakapan pribadi, pesan apa pun saat tidak ada laporan yang
+sedang diisi (termasuk `/start` bawaan Telegram) dijawab `WELCOME` = salam + daftar perintah.
+Sebelumnya pesan pertama langsung membuka alur laporan. Laporan kini dimulai dengan `/mulai`
+atau `lapor`; pesan pembuka laporan ikut menyebut `/wilayah` dan `/bantuan`. Grup tidak berubah
+(pesan biasa di grup tetap tidak dijawab). Keadaan percakapan hidup di memori, jadi "pertama
+kali" berarti setiap kali tidak ada laporan berjalan — termasuk setelah laporan terkirim.
