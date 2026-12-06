@@ -154,3 +154,43 @@ def render_text(advisory: dict[str, Any]) -> str:
     lines.append(advisory["outro"])
     lines.append(f"_Peragaan · imbauan {advisory['status']}, bukan perintah; data posisi arsip._")
     return "\n".join(lines).strip()
+
+
+def render_area_status(area: dict[str, Any], summary: dict[str, Any]) -> str:
+    """Teks "status wilayah" satu kelurahan untuk bot (perintah /wilayah) — isinya SAMA dengan
+    kartu kelurahan pada peta SIGAP BERSAMA: tingkat kasar, jumlah historis dua belas bulan,
+    rincian per jenis, nilai rasa aman. Tanpa prediksi, skor, maupun titik kejadian."""
+    advice = load_advice()
+    start = date.fromisoformat(str(summary["window_from"]))
+    end = date.fromisoformat(str(summary["window_to"]))
+    period = (
+        f"{outlook.month_label(start.year, start.month)} s.d. "
+        f"{outlook.month_label(end.year, end.month)}"
+    )
+    lines = [
+        f"*STATUS WILAYAH — {str(area['kelurahan']).upper()}*",
+        f"Kecamatan {area['kecamatan']} · {area['polsek']}",
+        "",
+        f"Tingkat kerawanan: *{area['level']}*",
+        f"Kejadian tercatat {period}: {int(area['total'])}",
+    ]
+    lines.extend(
+        f"   • {advice.label(str(threat))}: {int(count)}"
+        for threat, count in dict(area["by_threat"]).items()
+    )
+    if area.get("rating") is not None:
+        rating = f"{float(area['rating']):.1f}".replace(".", ",")
+        lines.append(
+            f"Rasa aman menurut warga: {rating} dari 5 ({int(area['rating_count'])} ulasan)"
+        )
+    lines.append("")
+    lines.append(
+        f"_Tingkat adalah perbandingan antarkelurahan ({summary['status']}), bukan ambang "
+        "resmi; angka historis, bukan prediksi._"
+    )
+    return "\n".join(lines)
+
+
+def render_area_status_withheld(kelurahan: str, notice: str) -> str:
+    """Ringkasan periode ini belum disetujui Humas: tidak ada angka maupun tingkat yang ikut."""
+    return f"*STATUS WILAYAH — {kelurahan.upper()}*\n{notice}"

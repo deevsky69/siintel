@@ -38,6 +38,10 @@ COMMAND_DASHBOARD = ("/dasbor", "dasbor", "/web", "web")
 # 10 November 2026: perintahnya /info; /rekomendasi dan /imbauan tetap dikenali (tautan lama).
 COMMAND_ADVISORY = ("/info", "info", "/rekomendasi", "rekomendasi", "/imbauan", "imbauan")
 COMMAND_REGISTER = ("/daftar", "daftar")
+# 6 Desember 2026: status wilayah + imbauannya dalam satu jawaban. Hanya bentuk bergaris
+# miring yang menerima nama kelurahan, supaya uraian laporan yang diawali kata "wilayah"
+# tidak tertangkap sebagai perintah.
+COMMAND_AREA = ("/wilayah", "/cekwilayah")
 # 17 November 2026 (naskah Taskap 4.7 b, f): langganan imbauan per warga dan panduan pengamanan.
 COMMAND_SUBSCRIBE = ("/langganan", "langganan")
 COMMAND_UNSUBSCRIBE = ("/berhenti", "berhenti")
@@ -58,6 +62,7 @@ HELP = (
     "/status — melihat status laporan Anda\n"
     "/babin — kontak Babinkamtibmas kelurahan Anda\n"
     "/dasbor — peta kerawanan, lacak laporan, dan survey di SIGAP BERSAMA\n"
+    "/wilayah <kelurahan> — status wilayah (tingkat kerawanan, angka kejadian) dan imbauannya\n"
     "/info <kelurahan> — imbauan kehati-hatian bulan depan\n"
     "/langganan <kelurahan> — menerima imbauan kelurahan itu setiap awal bulan\n"
     "/berhenti — berhenti berlangganan\n"
@@ -195,6 +200,8 @@ class Conversation:
                     "SIGAP BERSAMA — peta kerawanan wilayah, lacak laporan, cek kendaraan, dan "
                     f"Survey Rasa Aman:\n{DASHBOARD_URL}"
                 )
+            if first_word(lowered) in COMMAND_AREA or lowered == "wilayah":
+                return area_reply(self._backend, rest_of(text))
             if first_word(lowered) in COMMAND_ADVISORY:
                 return advisory_reply(self._backend, rest_of(text))
             if first_word(lowered) in COMMAND_SUBSCRIBE:
@@ -457,6 +464,31 @@ def advisory_reply(backend: Backend, kelurahan: str, month: str | None = None) -
     return Reply(str(data["text"]))
 
 
+def area_reply(backend: Backend, kelurahan: str) -> Reply:
+    """Status wilayah satu kelurahan, disusul imbauan (rekomendasi untuk warga) bulan depan.
+
+    Keduanya teks yang disusun API dari data yang memang terbuka bagi masyarakat; bot hanya
+    menyandingkannya. Bila imbauan gagal disusun, status wilayah tetap dijawab."""
+    if not kelurahan:
+        return Reply(
+            "Sebutkan kelurahannya, misalnya: /wilayah Tebet Timur\n"
+            "Di grup warga yang sudah didaftarkan (/daftar), cukup ketik /wilayah."
+        )
+    try:
+        status = backend.area_status(kelurahan)
+    except BackendError as error:
+        if error.status == 404:
+            return Reply(f'Kelurahan "{kelurahan}" tidak dikenal. Periksa ejaannya.')
+        return Reply(f"Status wilayah belum dapat ditampilkan: {error.message}")
+    parts = [str(status["text"])]
+    try:
+        parts.append(str(backend.advisory(str(status.get("kelurahan") or kelurahan))["text"]))
+    except BackendError:
+        parts.append("Imbauan untuk kelurahan ini belum dapat disusun. Coba /info nanti.")
+    parts.append(f"Peta dan rincian per bulan: {DASHBOARD_URL}/peta")
+    return Reply("\n\n".join(parts))
+
+
 def subscribe_reply(backend: Backend, channel: str, chat_id: str, kelurahan: str) -> Reply:
     """Berlangganan imbauan bulanan satu kelurahan dari percakapan pribadi (opt-in)."""
     if not kelurahan:
@@ -530,6 +562,8 @@ def group_info(backend: Backend, channel: str, chat_id: str) -> Reply:
         "*SIGAP* — bot kamtibmas Polres Metro Jakarta Selatan.",
         "",
         "Di grup ini saya bisa:",
+        "• /wilayah — status wilayah kelurahan ini: tingkat kerawanan dan angka kejadian "
+        "dua belas bulan terakhir, disertai imbauannya.",
         "• /info — imbauan kehati-hatian bulan depan: jenis kejadian yang biasa "
         "terjadi di kelurahan ini, jam rawannya, dan tips pencegahan. Dikirim otomatis juga "
         "setiap awal bulan.",
@@ -581,16 +615,18 @@ def group_command(
             "Imbauan kehati-hatian dikirim otomatis setiap awal bulan; ketik /info "
             "untuk imbauan bulan depan."
         )
-    if command in COMMAND_ADVISORY:
+    if command in COMMAND_ADVISORY or command in COMMAND_AREA:
         kelurahan = rest_of(stripped)
         if not kelurahan:
             registered = backend.group_of(channel, chat_id)
             if registered is None:
                 return Reply(
                     "Grup ini belum didaftarkan. Ketik /daftar <nama kelurahan>, "
-                    "atau sebutkan kelurahannya: /info Tebet Timur"
+                    f"atau sebutkan kelurahannya: {command} Tebet Timur"
                 )
             kelurahan = str(registered["kelurahan"])
+        if command in COMMAND_AREA:
+            return area_reply(backend, kelurahan)
         return advisory_reply(backend, kelurahan)
     if command in COMMAND_BABIN:
         registered = backend.group_of(channel, chat_id)
