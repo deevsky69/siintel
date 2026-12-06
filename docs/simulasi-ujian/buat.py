@@ -199,7 +199,7 @@ html = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pro
 <div class="sub">Alur dan fitur yang dapat diperagakan: dari layanan masyarakat sampai rantai kerja petugas, lengkap dengan data contoh dan akun peragaan.</div>
 <div class="rule"></div>
 <div class="sub" style="font-size:11.5pt">Sistem Intelijen Geospasial dan Analitik Prediktif<br>Deteksi dini kejahatan 3C: curat, curas, curanmor</div>
-<div class="foot">Keadaan aplikasi 19 November 2026 · {ALAMAT}<br>Seluruh nomor LP, PIN, plat, nomor rangka, dan akun pada dokumen ini adalah <b>data peragaan (dummy berlabel)</b>, bukan perkara, kendaraan, atau personel nyata. Dokumen ini memuat kata sandi akun peragaan — jangan disebarkan di luar keperluan ujian.</div></div>
+<div class="foot">Keadaan aplikasi 6 Desember 2026 · {ALAMAT}<br>Seluruh nomor LP, PIN, plat, nomor rangka, dan akun pada dokumen ini adalah <b>data peragaan (dummy berlabel)</b>, bukan perkara, kendaraan, atau personel nyata. Dokumen ini memuat kata sandi akun peragaan — jangan disebarkan di luar keperluan ujian.</div></div>
 
 <section class="isi"><h1>Daftar isi</h1><ol>{baris_isi}</ol>
 <p class="kecil" style="margin-top:5mm">Bagian 2–6 memperagakan layanan masyarakat (tanpa akun); bagian 7–8 pekerjaan petugas menurut peran; bagian 9 urutan peragaan dan daftar periksa.</p></section>
@@ -230,7 +230,7 @@ html = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pro
 <tr><td class="c">A6</td><td><b>Cek kendaraan</b></td><td>Lacak → Cek kendaraan</td><td>Memasukkan <b>nomor plat</b> atau <b>nomor rangka</b> sebelum membeli kendaraan bekas; jawabannya hanya tercatat / tidak tercatat.</td></tr>
 <tr><td class="c">A7</td><td><b>Lapor kejadian</b></td><td>Lapor</td><td>Mengirim laporan tanpa nama: jenis, waktu, wilayah, lokasi, uraian, foto. Menerima <b>nomor tiket</b>.</td></tr>
 <tr><td class="c">A8</td><td><b>Darurat</b></td><td>Tombol merah</td><td>Diarahkan menghubungi <b>110</b>. Formulir lapor bukan pengganti laporan polisi dan bukan untuk keadaan darurat.</td></tr>
-<tr><td class="c">A9</td><td><b>Bot Telegram dan WhatsApp</b></td><td>Percakapan pribadi dan grup kelurahan</td><td>Melapor, memeriksa status, meminta imbauan, berlangganan, panduan, kontak Bhabinkamtibmas; grup kelurahan menerima imbauan bulanan. Lihat bagian 6.</td></tr>
+<tr><td class="c">A9</td><td><b>Bot Telegram dan WhatsApp</b></td><td>Percakapan pribadi dan grup kelurahan</td><td>Melapor, memeriksa status, melihat status wilayah, meminta imbauan, berlangganan, panduan, kontak Bhabinkamtibmas; grup kelurahan menerima imbauan bulanan. Lihat bagian 6.</td></tr>
 </tbody></table>
 <div class="two">{fig("w1-beranda", "<b>A1 · Beranda.</b> Tingkat kerawanan per kecamatan dan layanan warga.", "small")}{fig("w2-peta", "<b>A2 · Peta.</b> Situasi satu kelurahan dan kontak Bhabinkamtibmas.", "small")}</div>
 <div class="two">{fig("w3-panduan", "<b>A3 · Panduan.</b> Pengamanan kos, parkir, gedung, dan RT/RW.", "small")}{fig("w5-survey-triwulan", "<b>A4 · Survey Rasa Aman.</b> Hasil per triwulan dengan jumlah responden.", "small")}</div>
@@ -284,13 +284,14 @@ html = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pro
 
 <section class="page"><h1>6 · Alur A9 — Bot Telegram dan WhatsApp</h1>
 <p class="lead">Layanan yang sama lewat percakapan. Di <b>percakapan pribadi</b> warga dapat melapor dan meminta informasi; di <b>grup kelurahan</b> (RT/RW bersama Bhabinkamtibmas) bot hanya melayani imbauan dan kontak — alur laporan tidak berjalan di hadapan anggota grup.</p>
-{alur(("Warga", "Percakapan pribadi", "<code>/mulai</code> melapor · <code>/status</code> · <code>/info</code> · <code>/langganan</code> · <code>/panduan</code> · <code>/babin</code>", "warga"),
+{alur(("Warga", "Percakapan pribadi", "<code>/mulai</code> melapor · <code>/status</code> · <code>/wilayah</code> · <code>/info</code> · <code>/langganan</code> · <code>/panduan</code> · <code>/babin</code>", "warga"),
       ("Bot", "Nomor tiket", "Laporan masuk ke Data → Laporan Masyarakat, sama seperti dari web.", "ai"),
       ("Petugas", "Verifikasi", "Perubahan status dikabarkan bot ke percakapan pelapor."),
       ("Humas", "Setujui imbauan", "Imbauan bulanan terjadwal ke grup dan pelanggan baru terkirim setelah disetujui."))}
 <table class="rapat"><thead><tr><th style="width:44mm">Perintah</th><th style="width:22mm">Tempat</th><th>Kegunaan</th></tr></thead><tbody>
 <tr><td><code>/mulai</code> atau <code>lapor</code></td><td>Pribadi</td><td>Membuat laporan: jenis kejadian, kecamatan, lokasi (bagikan lokasi atau pilih kelurahan), uraian, foto/video → nomor tiket.</td></tr>
 <tr><td><code>/status</code></td><td>Pribadi</td><td>Perkembangan laporan milik percakapan itu.</td></tr>
+<tr><td><code>/wilayah Tebet Timur</code></td><td>Pribadi, grup</td><td>Status wilayah satu kelurahan: tingkat kerawanan, jumlah kejadian 12 bulan dan rinciannya, nilai rasa aman — sama dengan kartu kelurahan pada Peta, dan baru berangka setelah ringkasan wilayah disetujui Humas. Disusul imbauannya. Di grup terdaftar cukup <code>/wilayah</code>.</td></tr>
 <tr><td><code>/info Tebet Timur</code></td><td>Pribadi, grup</td><td>Imbauan kehati-hatian bulan depan untuk satu kelurahan. Di grup terdaftar cukup <code>/info</code>.</td></tr>
 <tr><td><code>/langganan Tebet Timur</code></td><td>Pribadi</td><td>Menerima imbauan kelurahan itu tiap bulan. Yang disimpan hanya pengenal percakapan dan kelurahan.</td></tr>
 <tr><td><code>/berhenti</code></td><td>Pribadi</td><td>Berhenti berlangganan; datanya langsung dihapus.</td></tr>
@@ -304,7 +305,7 @@ html = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pro
 {fig("b1-telegram-lapor", "<b>Telegram, percakapan pribadi — melapor.</b> Dari <code>/mulai</code> sampai nomor tiket, lalu <code>/status</code>. Pilihan tampil sebagai tombol.")}
 </section>
 <section class="page"><h1>6 · Bot Telegram dan WhatsApp (lanjutan)</h1>
-{fig("b2-telegram-info", "<b>Telegram, percakapan pribadi — informasi.</b> <code>/bantuan</code>, <code>/info</code>, <code>/langganan</code>, dan <code>/berhenti</code>. Balasan panjang dipotong (…) pada gambar.")}
+{fig("b2-telegram-info", "<b>Telegram, percakapan pribadi — informasi.</b> <code>/bantuan</code>, <code>/wilayah</code> (status wilayah disusul imbauannya), <code>/info</code>, <code>/langganan</code>, dan <code>/berhenti</code>. Balasan panjang dipotong (…) pada gambar.")}
 </section>
 <section class="page"><h1>6 · Bot Telegram dan WhatsApp (lanjutan)</h1>
 {fig("b3-whatsapp-pribadi", "<b>WhatsApp, percakapan pribadi.</b> <code>/panduan</code>, <code>/babin</code>, dan <code>/dasbor</code>. Di WhatsApp pilihan tampil sebagai daftar bernomor; warga membalas dengan nomor atau teksnya.")}
@@ -313,9 +314,9 @@ html = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pro
 {alur(("Bhabinkamtibmas / RT", "Masukkan bot ke grup", "Nomor bot ditambahkan sebagai anggota grup warga kelurahan.", "warga"),
       ("Anggota grup", "<code>/daftar &lt;kelurahan&gt;</code>", "Sekali saja; grup terikat pada kelurahan itu.", "warga"),
       ("Humas", "Setujui imbauan", "Warga → Buletin &amp; Imbauan, akun <code>demo.humas</code>."),
-      ("Bot", "Kirim ke grup", "Imbauan bulan itu masuk ke grup; <code>/info</code> dan <code>/babin</code> dapat diminta kapan saja.", "ai"))}
-{fig("b4-whatsapp-grup", "<b>WhatsApp, grup kelurahan (peragaan).</b> <code>/mulai</code> dijawab pesan pengenalan, <code>/daftar Tebet Timur</code> mendaftarkan grup, lalu <code>/info</code> dan <code>/babin</code> tanpa menyebut kelurahan.")}
-<div class="note"><b>Cara memperagakan.</b> Pakai grup peragaan yang berisi nomor bot. Ketik <code>/daftar Tebet Timur</code> (lewati bila grup sudah terdaftar), lalu <code>/info</code> dan <code>/babin</code>. Pesan biasa di grup tidak dijawab bot. Teks pengenalan bot masih menyebut imbauan “dikirim otomatis setiap awal bulan”; sejak 19 November 2026 kiriman terjadwal itu menunggu persetujuan Humas.</div>
+      ("Bot", "Kirim ke grup", "Imbauan bulan itu masuk ke grup; <code>/wilayah</code>, <code>/info</code>, dan <code>/babin</code> dapat diminta kapan saja.", "ai"))}
+{fig("b4-whatsapp-grup", "<b>WhatsApp, grup kelurahan (peragaan).</b> <code>/mulai</code> dijawab pesan pengenalan, <code>/daftar Tebet Timur</code> mendaftarkan grup, lalu <code>/wilayah</code> dan <code>/babin</code> tanpa menyebut kelurahan; <code>/info</code> membalas imbauannya saja.", "tinggi")}
+<div class="note"><b>Cara memperagakan.</b> Pakai grup peragaan yang berisi nomor bot. Ketik <code>/daftar Tebet Timur</code> (lewati bila grup sudah terdaftar), lalu <code>/wilayah</code>, <code>/info</code>, dan <code>/babin</code>. Pesan biasa di grup tidak dijawab bot. Teks pengenalan bot masih menyebut imbauan “dikirim otomatis setiap awal bulan”; sejak 19 November 2026 kiriman terjadwal itu menunggu persetujuan Humas.</div>
 </section>
 
 <section class="page"><h1>7 · Bagian B — Petugas: siklus bulanan</h1>
@@ -394,7 +395,7 @@ html = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pro
 <tr><td class="c">2</td><td>—</td><td>Cek kendaraan: satu plat tercatat, satu tidak, satu lewat nomor rangka.</td><td><code>B 1493 TWM</code>, <code>B 1234 ABC</code>, rangka <code>MH1R09PG6RUKECENC</code></td><td>1,5 mnt</td></tr>
 <tr><td class="c">3</td><td>—</td><td>Lacak laporan dengan LP + PIN.</td><td><code>LP/B/250/IX/2025/SPKT/POLSEK TEBET</code> · PIN <code>2491</code></td><td>1 mnt</td></tr>
 <tr><td class="c">4</td><td>—</td><td>Lapor kejadian; tunjukkan nomor tiket.</td><td>Tebet / Tebet Timur, uraian “SIMULASI UJIAN”</td><td>1,5 mnt</td></tr>
-<tr><td class="c">4b</td><td>— (ponsel)</td><td>Bot: <code>/mulai</code> di percakapan pribadi; <code>/info</code> dan <code>/babin</code> di grup kelurahan.</td><td>Grup peragaan Tebet Timur</td><td>1,5 mnt</td></tr>
+<tr><td class="c">4b</td><td>— (ponsel)</td><td>Bot: <code>/mulai</code> di percakapan pribadi; <code>/wilayah</code> dan <code>/babin</code> di grup kelurahan.</td><td>Grup peragaan Tebet Timur</td><td>1,5 mnt</td></tr>
 <tr><td class="c">5</td><td><code>demo.polsek</code></td><td>Laporan tadi muncul di Laporan Masyarakat; verifikasi.</td><td>Laporan langkah 4</td><td>1 mnt</td></tr>
 <tr><td class="c">6</td><td><code>demo.admin</code></td><td>Mutu Data: kelengkapan, pencocokan laporan warga, satu isian dampak.</td><td>Antrean yang tersedia</td><td>1,5 mnt</td></tr>
 <tr><td class="c">7</td><td><code>demo.analis</code></td><td>Peringkat, alasan model, IKW; susun draf; periksa dua usulan; kirim ke KBO.</td><td>Bulan yang belum punya produk</td><td>2,5 mnt</td></tr>
