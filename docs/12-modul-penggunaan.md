@@ -1322,6 +1322,15 @@ bulan depan. Tanpa skor atau rekomendasi kepolisian — itu tetap di `/ops`. Di 
 `/daftar`, `/info`, `/babin`, dan `/mulai`/`/bantuan` (pengenalan: fitur, tautan SIGAP
 BERSAMA, kontak Babin); melapor tetap lewat pesan pribadi.
 
+**Status wilayah lewat bot (6 Desember 2026).** `/wilayah <kelurahan>` — di percakapan pribadi
+(WhatsApp atau Telegram) maupun di grup warga (di grup terdaftar cukup `/wilayah`) — membalas
+**status wilayah** kelurahan itu: tingkat kerawanan RENDAH/SEDANG/TINGGI, jumlah kejadian
+Curanmor, Curat, dan Curas dua belas bulan terakhir beserta rinciannya, dan nilai rasa aman
+bila ada; disusul **imbauan** bulan depan (isi yang sama dengan `/info`) dan tautan peta.
+Angkanya sama dengan kartu kelurahan pada peta SIGAP BERSAMA dan tunduk pada persetujuan yang
+sama: sebelum Humas menyetujui ringkasan wilayah periode itu, bot hanya menjawab bahwa
+ringkasan belum ditayangkan. Tanpa prediksi, skor, maupun titik kejadian.
+
 **Langganan imbauan per warga dan panduan (17 November 2026).** Di percakapan PRIBADI dengan
 bot (WhatsApp atau Telegram), `/langganan <kelurahan>` mendaftarkan percakapan itu untuk
 menerima imbauan bulanan kelurahan tersebut; `/langganan` tanpa nama kelurahan menyebut

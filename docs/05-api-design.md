@@ -528,6 +528,14 @@ dan `GET /messaging/subscriptions/pending` menjawab daftar kosong dengan `awaiti
 `GET /advisories/preview` memuat `approved`, `approved_at`, `approval_note`; `automatic` kini
 `false`. `/messaging/advisory` (perintah `/info`) tidak ditahan.
 
+**Status wilayah untuk bot (6 Desember 2026, catatan 202)** — `GET /messaging/area-status?kelurahan=`
+(kunci bot `X-Messaging-Key`; 404 bila kelurahan tidak dikenal). Perintah bot **`/wilayah`**.
+Sumbernya `published_summary` yang sama dengan `GET /public/areas/summary`: jawaban memuat
+`kelurahan`, `kecamatan`, `polsek`, `period`, `published`, `status`, `text`, dan — hanya bila
+periode itu sudah disetujui Humas — `level`, `total`, `by_threat`, `window_from`, `window_to`,
+`rating`, `rating_count`. Sebelum disetujui `published: false` dan `text` berisi pemberitahuan
+tanpa angka maupun tingkat. Penambahan saja; endpoint lain tidak berubah.
+
 **Langganan warga (17 November 2026, naskah Taskap 4.7 b "Pemberitahuan wilayah")** — kunci
 bot `X-Messaging-Key`:
 

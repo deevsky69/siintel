@@ -4,6 +4,7 @@
 POST /messaging/groups                     daftarkan grup (chat id) ke satu kelurahan   kunci bot
 GET  /messaging/groups?channel=&chat_id=   kelurahan yang terdaftar untuk grup itu
 GET  /messaging/advisory?kelurahan=&month= teks imbauan satu kelurahan (untuk /info)
+GET  /messaging/area-status?kelurahan=     status wilayah satu kelurahan (untuk /wilayah)
 GET  /messaging/advisories/pending         grup terdaftar yang belum menerima imbauan bulan ini
 POST /messaging/advisories/sent            hasil pengiriman; menandai bulan terkirim
 GET  /advisories/preview?month=            (sesi, bulletin:read) contoh teks + jumlah grup
@@ -49,6 +50,7 @@ from ...services import audit, citizen_advisory, clock
 from ..deps import CurrentUser, get_db, require_permission
 from ..errors import ApiError
 from .messaging import require_messaging_key
+from .public_areas import published_summary
 
 router = APIRouter(tags=["imbauan-warga"])
 
@@ -187,6 +189,52 @@ def advisory_text(
     year, month_number = _parse_month(month, default=citizen_advisory.month_after(today))
     advisory = citizen_advisory.build_advisory(session, year, month_number, area[0])
     return {**advisory, "text": citizen_advisory.render_text(advisory)}
+
+
+@router.get(
+    "/messaging/area-status",
+    summary="Status wilayah satu kelurahan: tingkat kasar dan angka historis",
+    dependencies=[Depends(require_messaging_key)],
+)
+def area_status(
+    kelurahan: str = Query(min_length=2, max_length=100),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Perintah bot `/wilayah`. Sumbernya ringkasan yang sama dengan peta SIGAP BERSAMA
+    (`public_areas.published_summary`), sehingga batas informasi publik 2 November 2026 dan
+    persetujuan Humas per periode berlaku persis sama: sebelum disetujui, angka dan tingkat
+    tidak meninggalkan server."""
+    area = _kelurahan_row(session, kelurahan)
+    if area is None:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "Kelurahan tidak dikenal pada master lokasi.")
+    summary = published_summary(session)
+    base = {
+        "kelurahan": area[0],
+        "kecamatan": area[1],
+        "polsek": area[2],
+        "period": summary["period"],
+        "published": bool(summary["published"]),
+        "status": summary["status"],
+    }
+    row = next((item for item in summary["areas"] if item["kelurahan"] == area[0]), None)
+    if row is None:
+        notice = str(summary["notice"] or "Ringkasan wilayah ini belum tersedia.")
+        return {
+            **base,
+            "published": False,
+            "text": citizen_advisory.render_area_status_withheld(area[0], notice),
+        }
+    return {
+        **base,
+        "level": row["level"],
+        "total": row["total"],
+        "by_threat": row["by_threat"],
+        "window_from": summary["window_from"],
+        "window_to": summary["window_to"],
+        "rating": row["rating"],
+        "rating_count": row["rating_count"],
+        "text": citizen_advisory.render_area_status(row, summary),
+    }
 
 
 @router.get(

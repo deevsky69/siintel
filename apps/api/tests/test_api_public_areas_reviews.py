@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import Iterator
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from prediksi_presisi_api.api.deps import get_db
+from prediksi_presisi_api.api.routers import messaging
 from prediksi_presisi_api.api.routers import reviews as reviews_router
 from prediksi_presisi_api.main import app
 from prediksi_presisi_api.models import AreaReview, AuditLog, Location, Role, User
@@ -19,6 +21,8 @@ from prediksi_presisi_api.security.passwords import hash_password
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 PASSWORD = "KataSandiUji#2026"  # noqa: S105
+KEY = "kunci-uji-bot"
+BOT = {"X-Messaging-Key": KEY}
 pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="DATABASE_URL tidak diisi")
 
 
@@ -36,7 +40,8 @@ def session() -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
+def client(session: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(messaging, "get_settings", lambda: SimpleNamespace(messaging_api_key=KEY))
     app.dependency_overrides[get_db] = lambda: session
     reviews_router.limiter.reset()
     with TestClient(app) as test_client:
@@ -92,6 +97,17 @@ def test_public_summary_waits_for_humas_and_then_is_simple_and_free_of_predictio
     for leaked in ('"total"', '"by_threat"', '"by_month"', '"level"'):
         assert leaked not in withheld.text, leaked
 
+    # Bot (/wilayah) membaca ringkasan yang sama: sebelum disetujui, tanpa angka dan tingkat.
+    name = held["directory"][0]["kelurahan"]
+    assert (
+        client.get("/api/v1/messaging/area-status", params={"kelurahan": name}).status_code == 401
+    ), "tanpa kunci bot harus ditolak"
+    waiting = client.get("/api/v1/messaging/area-status", params={"kelurahan": name}, headers=BOT)
+    assert waiting.status_code == 200, waiting.text
+    assert waiting.json()["published"] is False and "Humas" in waiting.json()["text"]
+    for leaked in ('"total"', '"by_threat"', '"level"', "TINGGI", "SEDANG", "RENDAH"):
+        assert leaked not in waiting.text, leaked
+
     # Hanya pemegang `public_info:approve` (Humas, Administrator) yang menyetujui.
     for role in ("Pimpinan", "Kasat Intelkam"):
         refused = client.post(
@@ -131,6 +147,26 @@ def test_public_summary_waits_for_humas_and_then_is_simple_and_free_of_predictio
         assert forbidden not in text, forbidden
     levels = {row["level"] for row in body["areas"]}
     assert levels <= {"RENDAH", "SEDANG", "TINGGI"}
+
+    # Setelah disetujui, /wilayah menjawab hal yang sama dengan kartu kelurahan di peta.
+    shown = client.get(
+        "/api/v1/messaging/area-status",
+        params={"kelurahan": area["kelurahan"].upper()},
+        headers=BOT,
+    )
+    assert shown.status_code == 200, shown.text
+    status_body = shown.json()
+    assert status_body["published"] is True and status_body["kelurahan"] == area["kelurahan"]
+    assert status_body["level"] == area["level"] and status_body["total"] == area["total"]
+    message = status_body["text"]
+    assert "STATUS WILAYAH" in message and f"*{area['level']}*" in message
+    assert "PROPOSED" in message and "bukan prediksi" in message
+    for forbidden in ("risk_score", "confidence", "latitude", "KJD-", "SAMAPTA", "RESKRIM"):
+        assert forbidden not in shown.text, forbidden
+    unknown = client.get(
+        "/api/v1/messaging/area-status", params={"kelurahan": "Nirwana"}, headers=BOT
+    )
+    assert unknown.status_code == 404
     assert body["kecamatan"] and body["kecamatan"][0]["level"] in levels | {
         "RENDAH",
         "SEDANG",
