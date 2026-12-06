@@ -58,7 +58,7 @@ INTRO = (
     "Selamat datang di SIGAP, kanal laporan masyarakat Polres Metro Jakarta Selatan.\n\n"
     "Laporan ini TANPA nama. Yang disimpan dari percakapan ini hanya pengenalnya, "
     "agar Anda menerima kabar perkembangan laporan Anda di sini.\n\n"
-    "Selain melapor: ketik /wilayah <kelurahan> untuk status wilayah dan imbauannya, "
+    "Selain melapor: ketik /wilayah untuk status wilayah dan imbauannya, "
     "atau /bantuan untuk seluruh perintah.\n\n"
     "Untuk keadaan darurat yang mengancam jiwa, hubungi 110."
 )
@@ -68,7 +68,8 @@ HELP = (
     "/status — melihat status laporan Anda\n"
     "/babin — kontak Babinkamtibmas kelurahan Anda\n"
     "/dasbor — peta kerawanan, lacak laporan, dan survey di SIGAP BERSAMA\n"
-    "/wilayah <kelurahan> — status wilayah (tingkat kerawanan, angka kejadian) dan imbauannya\n"
+    "/wilayah — status wilayah (tingkat kerawanan, angka kejadian) dan imbauannya; "
+    "pilih kelurahan dari daftar\n"
     "/info <kelurahan> — imbauan kehati-hatian bulan depan\n"
     "/langganan <kelurahan> — menerima imbauan kelurahan itu setiap awal bulan\n"
     "/berhenti — berhenti berlangganan\n"
@@ -91,6 +92,8 @@ class Step(Enum):
     PHOTO = "photo"
     CONFIRM = "confirm"
     BABIN_KECAMATAN = "babin_kecamatan"
+    AREA_KECAMATAN = "area_kecamatan"
+    AREA_KELURAHAN = "area_kelurahan"
     BABIN_KELURAHAN = "babin_kelurahan"
 
 
@@ -211,7 +214,7 @@ class Conversation:
                     f"Survey Rasa Aman:\n{DASHBOARD_URL}"
                 )
             if first_word(lowered) in COMMAND_AREA or lowered == "wilayah":
-                return area_reply(self._backend, rest_of(text))
+                return self._area_command(rest_of(text) if lowered != "wilayah" else "")
             if first_word(lowered) in COMMAND_ADVISORY:
                 return advisory_reply(self._backend, rest_of(text))
             if first_word(lowered) in COMMAND_SUBSCRIBE:
@@ -229,6 +232,8 @@ class Conversation:
                 )
             if self.step in (Step.BABIN_KECAMATAN, Step.BABIN_KELURAHAN):
                 return self._babin_step(text)
+            if self.step in (Step.AREA_KECAMATAN, Step.AREA_KELURAHAN):
+                return self._area_step(text)
             if lowered in COMMAND_START:
                 return self._start()
             if lowered in COMMAND_WELCOME or self.step is Step.IDLE:
@@ -246,6 +251,43 @@ class Conversation:
     def _reset(self) -> None:
         self.step = Step.IDLE
         self.draft = Draft()
+
+    def _area_command(self, name: str) -> Reply:
+        """`/wilayah [nama]`. Tidak ada yang hafal nama kelurahan (permintaan pemilik proyek
+        6 Desember 2026): tanpa nama → pilih kecamatan lalu kelurahan dari daftar; nama
+        kecamatan → daftar kelurahannya; nama yang tidak dikenal → daftar kecamatan."""
+        opts = self._opts()
+        kelurahan = find_kelurahan(opts, name)
+        if kelurahan is not None:
+            return area_reply(self._backend, kelurahan)
+        self._reset()
+        kecamatan = pick(tuple(opts.kecamatan), name) if name and not name.isdigit() else None
+        if kecamatan is not None:
+            return self._area_kelurahan(kecamatan)
+        self.step = Step.AREA_KECAMATAN
+        lead = f'"{name}" tidak dikenal. ' if name else "Status wilayah. "
+        return Reply(f"{lead}Pilih kecamatan:", choices=tuple(opts.kecamatan))
+
+    def _area_kelurahan(self, kecamatan: str) -> Reply:
+        self.draft.kecamatan = kecamatan
+        self.step = Step.AREA_KELURAHAN
+        names = tuple(k.name for k in self._opts().areas.get(kecamatan, []))
+        return Reply(f"Kecamatan {kecamatan}. Pilih kelurahan:", choices=names)
+
+    def _area_step(self, text: str) -> Reply:
+        """Dua langkah: kecamatan → kelurahan → status wilayah dan imbauannya."""
+        opts = self._opts()
+        if self.step is Step.AREA_KECAMATAN:
+            choice = pick(tuple(opts.kecamatan), text)
+            if choice is None:
+                return Reply("Pilih kecamatan dari daftar.", choices=tuple(opts.kecamatan))
+            return self._area_kelurahan(choice)
+        names = tuple(k.name for k in opts.areas.get(self.draft.kecamatan or "", []))
+        choice = pick(names, text)
+        if choice is None:
+            return Reply("Pilih kelurahan dari daftar.", choices=names)
+        self._reset()
+        return area_reply(self._backend, choice)
 
     def _babin_step(self, text: str) -> Reply:
         """Dua langkah: kecamatan → kelurahan → kontak. Nomor yang tampil nomor dinas."""
@@ -477,6 +519,30 @@ def advisory_reply(backend: Backend, kelurahan: str, month: str | None = None) -
     return Reply(str(data["text"]))
 
 
+def find_kelurahan(opts: Options, name: str) -> str | None:
+    """Nama baku kelurahan bila `name` cocok (tanpa peduli huruf besar), selain itu None."""
+    wanted = name.strip().casefold()
+    for rows in opts.areas.values():
+        for row in rows:
+            if wanted and row.name.casefold() == wanted:
+                return row.name
+    return None
+
+
+def area_directory(opts: Options, kecamatan: str | None = None) -> str:
+    """Daftar kelurahan yang dapat dicek, per kecamatan — untuk grup, yang tidak punya
+    percakapan berlangkah. Dengan `kecamatan`, hanya kecamatan itu."""
+    lines = []
+    for name in opts.kecamatan:
+        if kecamatan is not None and name != kecamatan:
+            continue
+        rows = ", ".join(k.name for k in opts.areas.get(name, []))
+        lines.append(f"*{name}*: {rows}")
+    lines.append("")
+    lines.append("Ketik /wilayah diikuti nama kelurahan, misalnya: /wilayah Tebet Timur")
+    return "\n".join(lines)
+
+
 def area_reply(backend: Backend, kelurahan: str) -> Reply:
     """Status wilayah satu kelurahan, disusul imbauan (rekomendasi untuk warga) bulan depan.
 
@@ -632,6 +698,11 @@ def group_command(
         kelurahan = rest_of(stripped)
         if not kelurahan:
             registered = backend.group_of(channel, chat_id)
+            if registered is None and command in COMMAND_AREA:
+                return Reply(
+                    "Grup ini belum didaftarkan (/daftar <nama kelurahan>). "
+                    "Wilayah yang dapat dicek:\n\n" + area_directory(backend.options())
+                )
             if registered is None:
                 return Reply(
                     "Grup ini belum didaftarkan. Ketik /daftar <nama kelurahan>, "
@@ -639,7 +710,21 @@ def group_command(
                 )
             kelurahan = str(registered["kelurahan"])
         if command in COMMAND_AREA:
-            return area_reply(backend, kelurahan)
+            # Di grup tidak ada percakapan berlangkah: nama yang bukan kelurahan dijawab
+            # daftar (kelurahan satu kecamatan, atau seluruhnya).
+            opts = backend.options()
+            known = find_kelurahan(opts, kelurahan)
+            if known is None:
+                kecamatan = pick(tuple(opts.kecamatan), kelurahan)
+                if kecamatan is not None and not kelurahan.isdigit():
+                    return Reply(
+                        f"Kelurahan di Kecamatan {kecamatan}:\n\n" + area_directory(opts, kecamatan)
+                    )
+                return Reply(
+                    f'"{kelurahan}" tidak dikenal. Wilayah yang dapat dicek:\n\n'
+                    + area_directory(opts)
+                )
+            return area_reply(backend, known)
         return advisory_reply(backend, kelurahan)
     if command in COMMAND_BABIN:
         registered = backend.group_of(channel, chat_id)

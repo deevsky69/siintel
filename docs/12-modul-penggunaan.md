@@ -1329,7 +1329,10 @@ Curanmor, Curat, dan Curas dua belas bulan terakhir beserta rinciannya, dan nila
 bila ada; disusul **imbauan** bulan depan (isi yang sama dengan `/info`) dan tautan peta.
 Angkanya sama dengan kartu kelurahan pada peta SIGAP BERSAMA dan tunduk pada persetujuan yang
 sama: sebelum Humas menyetujui ringkasan wilayah periode itu, bot hanya menjawab bahwa
-ringkasan belum ditayangkan. Tanpa prediksi, skor, maupun titik kejadian.
+ringkasan belum ditayangkan. Tanpa prediksi, skor, maupun titik kejadian. Nama kelurahan tidak perlu
+dihafal: `/wilayah` tanpa nama menampilkan daftar kecamatan lalu kelurahan untuk dipilih (nomor
+atau nama); `/wilayah Tebet` langsung menampilkan kelurahan di kecamatan itu. Di grup yang belum
+terdaftar, `/wilayah` membalas daftar seluruh kelurahan per kecamatan.
 
 **Sapaan pertama bot (6 Desember 2026).** Di percakapan pribadi, pesan apa pun yang dikirim saat
 tidak ada laporan yang sedang diisi — "halo", salam, atau `/start` bawaan Telegram — dijawab

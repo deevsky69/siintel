@@ -50,3 +50,17 @@ Sebelumnya pesan pertama langsung membuka alur laporan. Laporan kini dimulai den
 atau `lapor`; pesan pembuka laporan ikut menyebut `/wilayah` dan `/bantuan`. Grup tidak berubah
 (pesan biasa di grup tetap tidak dijawab). Keadaan percakapan hidup di memori, jadi "pertama
 kali" berarti setiap kali tidak ada laporan berjalan — termasuk setelah laporan terkirim.
+
+## Tambahan 6 Desember 2026 — memilih wilayah dari daftar
+
+**USER DECISION.** Pemilik proyek: pengguna tidak mungkin hafal nama wilayah; bot harus
+memberi tahu wilayah apa saja yang dapat dicek.
+
+- Percakapan pribadi: `/wilayah` tanpa nama → pilih kecamatan → pilih kelurahan (tombol di
+  Telegram, daftar bernomor di WhatsApp; pola yang sama dengan `/babin`). `/wilayah <kecamatan>`
+  langsung ke daftar kelurahannya; nama yang tidak dikenal → daftar kecamatan. Nama yang
+  sekaligus kelurahan dan kecamatan (mis. Jagakarsa) dibaca sebagai kelurahan.
+- Grup (tanpa percakapan berlangkah): daftar teks kelurahan per kecamatan — seluruhnya bila grup
+  belum terdaftar atau nama tidak dikenal, satu kecamatan bila yang diketik nama kecamatan.
+- Daftar berasal dari `GET /public/report-options` (master lokasi); tidak ada endpoint baru.
+- `/info` dan `/langganan` belum memakai daftar pilihan ini.

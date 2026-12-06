@@ -389,13 +389,25 @@ def test_area_command_answers_status_then_advisory() -> None:
     from lapor_bot.core import group_command
 
     chat, backend = talk()
-    assert "Sebutkan kelurahannya" in chat.handle(Incoming(text="/wilayah")).text
-    assert "Sebutkan kelurahannya" in chat.handle(Incoming(text="wilayah")).text
+    # Tanpa nama: pilih kecamatan lalu kelurahan dari daftar (nomor atau teks).
+    for opener in ("/wilayah", "wilayah"):
+        ask = chat.handle(Incoming(text=opener))
+        assert ask.choices == ("Tebet", "Cilandak") and "Pilih kecamatan" in ask.text
+        kel = chat.handle(Incoming(text="1"))
+        assert kel.choices == ("Tebet Timur", "Manggarai")
+        assert "Pilih kelurahan dari daftar" in chat.handle(Incoming(text="entah")).text
+        picked = chat.handle(Incoming(text="tebet timur")).text
+        assert "STATUS Tebet Timur" in picked and "IMBAUAN Tebet Timur depan" in picked
+    # Nama kecamatan → langsung daftar kelurahannya.
+    assert chat.handle(Incoming(text="/wilayah tebet")).choices == ("Tebet Timur", "Manggarai")
+    chat.handle(Incoming(text="/batal"))
     got = chat.handle(Incoming(text="/wilayah tebet timur")).text
     # Status lebih dulu, imbauan sesudahnya (dengan nama baku dari API), lalu tautan peta.
     assert got.index("STATUS Tebet Timur") < got.index("IMBAUAN Tebet Timur depan")
     assert got.endswith("sigap.awansurya.com/peta")
-    assert "tidak dikenal" in chat.handle(Incoming(text="/wilayah Nirwana")).text
+    unknown = chat.handle(Incoming(text="/wilayah Nirwana"))
+    assert "tidak dikenal" in unknown.text and unknown.choices == ("Tebet", "Cilandak")
+    chat.handle(Incoming(text="/batal"))
     assert "/wilayah" in chat.handle(Incoming(text="/bantuan")).text
     # Pesan pembuka (/mulai atau sapaan pertama) ikut menyebut /wilayah dan /bantuan.
     opening = chat.handle(Incoming(text="/mulai")).text
@@ -404,6 +416,14 @@ def test_area_command_answers_status_then_advisory() -> None:
     group = "120363@g.us"
     need = group_command(backend, "WHATSAPP", group, "/wilayah")
     assert need is not None and "/daftar" in need.text and "/wilayah Tebet Timur" in need.text
+    assert "*Tebet*: Tebet Timur, Manggarai" in need.text  # daftar yang dapat dicek
+    by_kec = group_command(backend, "WHATSAPP", group, "/wilayah Tebet")
+    assert by_kec is not None and "Tebet Timur, Manggarai" in by_kec.text
+    assert "Cilandak" not in by_kec.text
+    lost = group_command(backend, "WHATSAPP", group, "/wilayah Nirwana")
+    assert lost is not None and "tidak dikenal" in lost.text and "*Tebet*" in lost.text
+    named = group_command(backend, "WHATSAPP", group, "/wilayah manggarai")
+    assert named is not None and "tidak dikenal" in named.text  # API contoh hanya kenal Tebet Timur
     group_command(backend, "WHATSAPP", group, "/daftar tebet timur")
     served = group_command(backend, "WHATSAPP", group, "/wilayah")
     assert served is not None and "STATUS Tebet Timur" in served.text
