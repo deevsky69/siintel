@@ -29,7 +29,11 @@ CHOICE_SKIP = "Lewati"
 CHOICE_NEXT = "Lanjut"
 CHOICE_SEND = "Kirim"
 CHOICE_CANCEL = "Batal"
-COMMAND_START = ("/start", "/mulai", "mulai", "lapor", "/lapor")
+COMMAND_START = ("/mulai", "mulai", "lapor", "/lapor")
+# 6 Desember 2026 (permintaan pemilik proyek): sapaan pertama — pesan apa pun saat tidak ada
+# laporan yang sedang diisi, termasuk /start bawaan Telegram — dijawab daftar perintah, bukan
+# langsung alur laporan. Laporan dimulai dengan /mulai atau "lapor".
+COMMAND_WELCOME = ("/start", "start")
 COMMAND_STATUS = ("/status", "status")
 COMMAND_CANCEL = ("/batal", "batal")
 COMMAND_HELP = ("/bantuan", "bantuan", "/help", "help")
@@ -54,6 +58,8 @@ INTRO = (
     "Selamat datang di SIGAP, kanal laporan masyarakat Polres Metro Jakarta Selatan.\n\n"
     "Laporan ini TANPA nama. Yang disimpan dari percakapan ini hanya pengenalnya, "
     "agar Anda menerima kabar perkembangan laporan Anda di sini.\n\n"
+    "Selain melapor: ketik /wilayah <kelurahan> untuk status wilayah dan imbauannya, "
+    "atau /bantuan untuk seluruh perintah.\n\n"
     "Untuk keadaan darurat yang mengancam jiwa, hubungi 110."
 )
 HELP = (
@@ -69,6 +75,10 @@ HELP = (
     "/panduan — panduan pengamanan kos, parkir, gedung, dan RT/RW\n"
     "/batal — membatalkan laporan yang sedang diisi\n\n"
     "Keadaan darurat: hubungi 110."
+)
+WELCOME = (
+    "Selamat datang di SIGAP, layanan kamtibmas Polres Metro Jakarta Selatan.\n\n"
+    "Ketik salah satu perintah di bawah ini.\n\n" + HELP
 )
 
 
@@ -219,8 +229,11 @@ class Conversation:
                 )
             if self.step in (Step.BABIN_KECAMATAN, Step.BABIN_KELURAHAN):
                 return self._babin_step(text)
-            if lowered in COMMAND_START or self.step is Step.IDLE:
+            if lowered in COMMAND_START:
                 return self._start()
+            if lowered in COMMAND_WELCOME or self.step is Step.IDLE:
+                self._reset()
+                return Reply(WELCOME)
             return self._advance(incoming, text)
         except BackendError as error:
             if error.status == 429:

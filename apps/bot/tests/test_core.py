@@ -185,7 +185,7 @@ def test_nearest_kelurahan_uses_distance() -> None:
 
 def test_full_flow_with_shared_location_and_photo() -> None:
     chat, backend = talk()
-    first = chat.handle(Incoming(text="/start"))
+    first = chat.handle(Incoming(text="/mulai"))
     assert "TANPA nama" in first.text and first.choices == (
         "Kejahatan Jalanan",
         "Pencurian Kendaraan",
@@ -369,6 +369,22 @@ def test_group_commands_register_then_serve_advisory_and_stay_silent_otherwise()
     assert fresh is not None and "/daftar" in fresh.text and "021-555" not in fresh.text
 
 
+def test_first_message_lists_commands_instead_of_starting_a_report() -> None:
+    """Pesan apa pun saat tidak ada laporan berjalan (juga /start Telegram) → daftar perintah."""
+    for opener in ("halo", "/start", "selamat malam pak", "p"):
+        chat, backend = talk()
+        reply = chat.handle(Incoming(text=opener))
+        assert reply.choices == () and "Selamat datang" in reply.text
+        for command in ("/mulai", "/status", "/wilayah", "/info", "/langganan", "/panduan"):
+            assert command in reply.text, (opener, command)
+        # Laporan baru dimulai setelah /mulai atau "lapor".
+        assert chat.handle(Incoming(text="lapor")).choices
+    # Di tengah laporan, teks biasa tetap jawaban atas pertanyaan, bukan sapaan.
+    chat, backend = talk()
+    chat.handle(Incoming(text="/mulai"))
+    assert "Selamat datang" not in chat.handle(Incoming(text="Pencurian Kendaraan")).text
+
+
 def test_area_command_answers_status_then_advisory() -> None:
     from lapor_bot.core import group_command
 
@@ -381,6 +397,9 @@ def test_area_command_answers_status_then_advisory() -> None:
     assert got.endswith("sigap.awansurya.com/peta")
     assert "tidak dikenal" in chat.handle(Incoming(text="/wilayah Nirwana")).text
     assert "/wilayah" in chat.handle(Incoming(text="/bantuan")).text
+    # Pesan pembuka (/mulai atau sapaan pertama) ikut menyebut /wilayah dan /bantuan.
+    opening = chat.handle(Incoming(text="/mulai")).text
+    assert "/wilayah" in opening and "/bantuan" in opening
 
     group = "120363@g.us"
     need = group_command(backend, "WHATSAPP", group, "/wilayah")

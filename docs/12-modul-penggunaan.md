@@ -1331,6 +1331,11 @@ Angkanya sama dengan kartu kelurahan pada peta SIGAP BERSAMA dan tunduk pada per
 sama: sebelum Humas menyetujui ringkasan wilayah periode itu, bot hanya menjawab bahwa
 ringkasan belum ditayangkan. Tanpa prediksi, skor, maupun titik kejadian.
 
+**Sapaan pertama bot (6 Desember 2026).** Di percakapan pribadi, pesan apa pun yang dikirim saat
+tidak ada laporan yang sedang diisi — "halo", salam, atau `/start` bawaan Telegram — dijawab
+**daftar perintah** (`/mulai`, `/status`, `/wilayah`, `/info`, `/langganan`, `/panduan`, dan
+seterusnya), bukan langsung pertanyaan laporan. Laporan dimulai dengan `/mulai` atau `lapor`.
+
 **Langganan imbauan per warga dan panduan (17 November 2026).** Di percakapan PRIBADI dengan
 bot (WhatsApp atau Telegram), `/langganan <kelurahan>` mendaftarkan percakapan itu untuk
 menerima imbauan bulanan kelurahan tersebut; `/langganan` tanpa nama kelurahan menyebut
