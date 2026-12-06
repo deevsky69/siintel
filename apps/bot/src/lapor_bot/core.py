@@ -54,6 +54,8 @@ INTRO = (
     "Selamat datang di SIGAP, kanal laporan masyarakat Polres Metro Jakarta Selatan.\n\n"
     "Laporan ini TANPA nama. Yang disimpan dari percakapan ini hanya pengenalnya, "
     "agar Anda menerima kabar perkembangan laporan Anda di sini.\n\n"
+    "Selain melapor: ketik /wilayah <kelurahan> untuk status wilayah dan imbauannya, "
+    "atau /bantuan untuk seluruh perintah.\n\n"
     "Untuk keadaan darurat yang mengancam jiwa, hubungi 110."
 )
 HELP = (

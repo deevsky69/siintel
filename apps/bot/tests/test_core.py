@@ -381,6 +381,9 @@ def test_area_command_answers_status_then_advisory() -> None:
     assert got.endswith("sigap.awansurya.com/peta")
     assert "tidak dikenal" in chat.handle(Incoming(text="/wilayah Nirwana")).text
     assert "/wilayah" in chat.handle(Incoming(text="/bantuan")).text
+    # Pesan pembuka (/mulai atau sapaan pertama) ikut menyebut /wilayah dan /bantuan.
+    opening = chat.handle(Incoming(text="/mulai")).text
+    assert "/wilayah" in opening and "/bantuan" in opening
 
     group = "120363@g.us"
     need = group_command(backend, "WHATSAPP", group, "/wilayah")
